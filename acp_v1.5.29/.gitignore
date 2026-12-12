@@ -1,0 +1,6 @@
+bin/
+interactive_gemini_home/
+interactive_workspace/
+__pycache__/
+*.pyc
+*.log
