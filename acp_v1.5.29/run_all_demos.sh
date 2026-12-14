@@ -8,5 +8,6 @@ fi
 
 python3 "${SCRIPT_DIR}/demo_gateway.py"
 python3 "${SCRIPT_DIR}/demo_wif.py"
+python3 "${SCRIPT_DIR}/demo_steer_and_fork.py"
 echo ""
 echo "=== ALL AUTOMATED DEMOS PASSED ==="

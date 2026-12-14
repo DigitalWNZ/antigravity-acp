@@ -4,6 +4,7 @@ Self-contained demo and test harness validating the updated `antigravity-acp` bi
 
 1. **Enterprise Model Gateway + Custom Headers** (simulated local gateway, both `genai` and `openai` wire protocols).
 2. **Native ACP WIF (Workforce Identity Federation / BYOID) Authentication for Gemini Enterprise** (automated onboarding + WIF OAuth flow check, plus interactive real-browser mode).
+3. **Mid-Turn Steering (`steer`) & Session Forking (`session/fork`)** — concurrent-prompt mid-turn steer, whole-conversation fork, per-turn fork via `_meta.jetbrains.air.fork` (`messageId`), and invalid `messageId` rejection.
 
 ---
 
@@ -13,7 +14,7 @@ Self-contained demo and test harness validating the updated `antigravity-acp` bi
 # 1. Download & SHA-256 verify the latest antigravity-acp binary from the GitHub ACP registry
 bash download_acp.sh
 
-# 2. Run all automated validations (Enterprise Gateway + Native ACP WIF flow)
+# 2. Run all automated validations (Enterprise Gateway + Native ACP WIF + Steer & Fork)
 bash run_all_demos.sh
 ```
 
@@ -68,6 +69,17 @@ python3 mock_gateway.py --port 18080 --bearer demo-enterprise-gateway-token
   2. Click **"Use business account"** *(do not click the web page's "Continue with Google" button)*, expand **"Use advanced SSO config"**, paste your WIF provider resource name, and sign in via your IdP (Okta / Microsoft Entra ID). If the browser pops up an **"Open Antigravity?"** dialog at the end of IdP login, ignore/cancel it and return to the previous `http://127.0.0.1:<port>/onboarding?login=true&acpOnboarding=1` tab.
   3. Select your **Gemini Enterprise** license / GCP project on the onboarding page.
   4. The script automatically runs a live `session/new` + `session/prompt` over ACP once sign-in completes.
+
+### 3. Mid-Turn Steering & Session Forking (`demo_steer_and_fork.py`)
+
+* **Offline / Mock Gateway Mode (`python3 demo_steer_and_fork.py`):**
+  * Verifies `initialize` advertises `sessionCapabilities.fork`.
+  * **Mid-turn `steer`:** Sends `session/prompt` #1 while the mock gateway holds the turn open, then sends a concurrent `session/prompt` #2 on the same `sessionId`; verifies prompt #1 is superseded with `stopReason: "end_turn"` and prompt #2 takes over and completes the live cascade with the steered input.
+  * **Whole-conversation `session/fork`:** Branches from the end of a 2-turn session (`ALPHA=111`, `BETA=222`) into a new `sessionId` and verifies the fork inherits both turns.
+  * **Per-turn `session/fork` (`_meta.jetbrains.air.fork`):** Branches right after Turn 1 using the `messageId` emitted on `agent_message_chunk`, and verifies the fork inherits `ALPHA=111` while excluding `BETA=222`.
+  * **Negative check:** Verifies an unknown `messageId` is rejected with JSON-RPC `-32602` (Invalid Params).
+* **Real Account Mode (`python3 demo_steer_and_fork.py --real-auth --bin /path/to/antigravity`):**
+  * Runs the same steer and fork checks against your already-authenticated local Antigravity account (WIF / Gemini Enterprise / Google).
 
 ---
 
